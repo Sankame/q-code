@@ -6,35 +6,57 @@ require_once __DIR__ . '/../vendor/autoload.php';
 use QCode\QChat\QChatClient;
 use QCode\Parser\ResponseParser;
 use QCode\Console\Output;
+use QCode\Console\InteractiveConsole;
+use QCode\Session\ConversationSession;
 use QCode\Agent\ExploreAgent;
 use QCode\Agent\BuildAgent;
+use QCode\Agent\ReviewAgent;
 use QCode\Agent\SubAgentManager;
 use QCode\Agent\MainAgent;
 
 $config = require __DIR__ . '/../config.php';
 
-// Parse input: accept as argument or read from stdin
-if ($argc >= 2) {
-    $userInput = implode(' ', array_slice($argv, 1));
-} elseif (!posix_isatty(STDIN)) {
-    $userInput = trim(stream_get_contents(STDIN));
-} else {
-    fwrite(STDERR, "Usage: qcode \"your task here\"\n       echo \"your task\" | qcode\n");
-    exit(1);
-}
-
-if (empty($userInput)) {
-    fwrite(STDERR, "Error: empty input.\n");
-    exit(1);
-}
-
-// Bootstrap
+// Bootstrap shared components
 $output          = new Output();
 $client          = new QChatClient($config);
 $parser          = new ResponseParser();
 $exploreAgent    = new ExploreAgent($client, $output);
 $buildAgent      = new BuildAgent($client, $output);
-$subAgentManager = new SubAgentManager($exploreAgent, $buildAgent, $output, $config['max_subtasks']);
-$mainAgent       = new MainAgent($client, $parser, $subAgentManager, $output);
+$reviewAgent     = new ReviewAgent($client, $output);
+$subAgentManager = new SubAgentManager(
+    $client,
+    $exploreAgent,
+    $buildAgent,
+    $reviewAgent,
+    $output,
+    $config['max_subtasks'],
+    $config['parallel'],
+    $config['max_retries'],
+);
+$mainAgent = new MainAgent($client, $parser, $subAgentManager, $output);
 
-$mainAgent->run($userInput);
+// Detect mode
+if ($argc >= 2) {
+    // One-shot mode: argument provided
+    $userInput = implode(' ', array_slice($argv, 1));
+    if (empty($userInput)) {
+        fwrite(STDERR, "Error: empty input.\n");
+        exit(1);
+    }
+    $mainAgent->run($userInput);
+
+} elseif (!posix_isatty(STDIN)) {
+    // One-shot mode: piped stdin
+    $userInput = trim(stream_get_contents(STDIN));
+    if (empty($userInput)) {
+        fwrite(STDERR, "Error: empty input.\n");
+        exit(1);
+    }
+    $mainAgent->run($userInput);
+
+} else {
+    // Interactive mode: no argument, no pipe
+    $session = new ConversationSession($config['max_history_turns']);
+    $console = new InteractiveConsole($mainAgent, $session, $output);
+    $console->start();
+}

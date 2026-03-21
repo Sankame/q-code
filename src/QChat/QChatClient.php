@@ -13,12 +13,15 @@ class QChatClient
         $this->flags = $config['q_flags'] ?? '--trust-all-tools --no-interactive --wrap never';
     }
 
-    public function chat(string $prompt): string
+    public function getCommand(string $prompt): string
     {
         $escaped = escapeshellarg($prompt);
-        $cmd = "q chat {$this->flags} --model {$this->model} {$escaped} 2>&1";
-        $result = shell_exec($cmd);
+        return "q chat {$this->flags} --model {$this->model} {$escaped}";
+    }
 
+    public function chat(string $prompt): string
+    {
+        $result = shell_exec($this->getCommand($prompt) . ' 2>&1');
         return $result ?? '';
     }
 }
