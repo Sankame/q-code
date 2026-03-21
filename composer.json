@@ -1,0 +1,16 @@
+{
+    "name": "q-code/q-code",
+    "description": "PHP CLI AI agent with sub-agents system powered by Amazon Q Developer",
+    "type": "project",
+    "require": {
+        "php": ">=8.1"
+    },
+    "autoload": {
+        "psr-4": {
+            "QCode\\": "src/"
+        }
+    },
+    "bin": [
+        "bin/qcode"
+    ]
+}

@@ -1,0 +1,40 @@
+#!/usr/bin/env php
+<?php
+
+require_once __DIR__ . '/../vendor/autoload.php';
+
+use QCode\QChat\QChatClient;
+use QCode\Parser\ResponseParser;
+use QCode\Console\Output;
+use QCode\Agent\ExploreAgent;
+use QCode\Agent\BuildAgent;
+use QCode\Agent\SubAgentManager;
+use QCode\Agent\MainAgent;
+
+$config = require __DIR__ . '/../config.php';
+
+// Parse input: accept as argument or read from stdin
+if ($argc >= 2) {
+    $userInput = implode(' ', array_slice($argv, 1));
+} elseif (!posix_isatty(STDIN)) {
+    $userInput = trim(stream_get_contents(STDIN));
+} else {
+    fwrite(STDERR, "Usage: qcode \"your task here\"\n       echo \"your task\" | qcode\n");
+    exit(1);
+}
+
+if (empty($userInput)) {
+    fwrite(STDERR, "Error: empty input.\n");
+    exit(1);
+}
+
+// Bootstrap
+$output          = new Output();
+$client          = new QChatClient($config);
+$parser          = new ResponseParser();
+$exploreAgent    = new ExploreAgent($client, $output);
+$buildAgent      = new BuildAgent($client, $output);
+$subAgentManager = new SubAgentManager($exploreAgent, $buildAgent, $output, $config['max_subtasks']);
+$mainAgent       = new MainAgent($client, $parser, $subAgentManager, $output);
+
+$mainAgent->run($userInput);
