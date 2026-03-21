@@ -12,28 +12,45 @@ class BuildAgent
         private Output $output,
     ) {}
 
-    public function run(string $prompt, string $context = ''): string
-    {
-        $this->output->info("BuildAgent running...");
-
-        $contextSection = $context !== ''
-            ? "Context from previous investigation:\n{$context}\n\n"
+    public function buildPrompt(
+        string $prompt,
+        string $exploreContext = '',
+        string $reviewFeedback = '',
+        string $conversationContext = '',
+    ): string {
+        $contextSection = $conversationContext !== ''
+            ? "Conversation context (for reference):\n{$conversationContext}\n\n"
             : '';
 
-        $fullPrompt = <<<PROMPT
+        $exploreSection = $exploreContext !== ''
+            ? "Context from investigation:\n{$exploreContext}\n\n"
+            : '';
+
+        $feedbackSection = $reviewFeedback !== ''
+            ? "Previous attempt was rejected. Reviewer feedback:\n{$reviewFeedback}\nPlease fix the issues and try again.\n\n"
+            : '';
+
+        return <<<PROMPT
 You are a code generation and editing agent. Use all available tools to complete the task.
 
-{$contextSection}Task:
+{$contextSection}{$exploreSection}{$feedbackSection}Task:
 {$prompt}
 
 When done, output a summary starting with:
 BUILD_RESULT:
 (followed by what you did)
 PROMPT;
+    }
 
-        $response = $this->client->chat($fullPrompt);
+    public function run(
+        string $prompt,
+        string $exploreContext = '',
+        string $reviewFeedback = '',
+        string $conversationContext = '',
+    ): string {
+        $this->output->info("BuildAgent running...");
+        $response = $this->client->chat($this->buildPrompt($prompt, $exploreContext, $reviewFeedback, $conversationContext));
         $this->output->result('BuildAgent', $response);
-
         return $response;
     }
 }
