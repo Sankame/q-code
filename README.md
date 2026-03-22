@@ -66,19 +66,35 @@ echo "Explain how the payment flow works" | ./bin/qcode
 
 Run `qcode` with no arguments to start a conversation session. Context is preserved across turns automatically.
 
-```bash
+```
 qcode
+(Enter adds a newline. Ctrl+D submits your prompt)
 
 You: Explain the auth module
+... focusing on the login flow
+^D                              ← Ctrl+D submits
 >>> (sub-agents run, result shown)
 
 You: Now add error handling to it
+^D
 >>> (previous context included — Q knows what "it" refers to)
-
-You: /clear      # wipe conversation context
-You: /history    # print all past turns
-You: /exit       # quit (also Ctrl+D)
 ```
+
+**Input controls:**
+
+| Key | Action |
+|-----|--------|
+| `Enter` | Add a newline (multi-line prompt) |
+| `Ctrl+D` | Submit the prompt |
+| `Ctrl+D` on empty prompt | Exit the session |
+
+**Slash commands** (submit immediately on `Enter`, no `Ctrl+D` needed):
+
+| Command | Action |
+|---------|--------|
+| `/clear` | Wipe conversation context |
+| `/history` | Print all past turns |
+| `/exit` | Exit (also `/quit`) |
 
 Each response is added to the session history. Up to `max_history_turns` (default: 10) recent turns are included as context in every subsequent request.
 

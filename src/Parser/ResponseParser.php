@@ -26,17 +26,23 @@ class ResponseParser
      */
     public function extractSubtasks(string $response): array
     {
+        // Strip markdown code blocks so formatting doesn't break parsing
+        $cleaned = preg_replace('/```[^\n]*\n(.*?)```/s', '$1', $response);
+
         $subtasks = [];
 
-        // Split on SUBTASK_TYPE to find each block
-        $pattern = '/SUBTASK_TYPE:(\w+)\s+SUBTASK_PROMPT:(.+?)(?=SUBTASK_TYPE:|$)/s';
-        preg_match_all($pattern, $response, $matches, PREG_SET_ORDER);
+        // Allow optional spaces around the colon, and any whitespace between TYPE and PROMPT blocks
+        $pattern = '/SUBTASK_TYPE\s*:\s*(\w+).*?SUBTASK_PROMPT\s*:\s*(.+?)(?=SUBTASK_TYPE|$)/si';
+        preg_match_all($pattern, $cleaned, $matches, PREG_SET_ORDER);
 
         foreach ($matches as $match) {
-            $subtasks[] = [
-                'type'   => trim($match[1]),
-                'prompt' => trim($match[2]),
-            ];
+            $type   = strtolower(trim($match[1]));
+            // Collapse internal whitespace so multi-line prompts become one clean string
+            $prompt = trim(preg_replace('/\s+/', ' ', $match[2]));
+
+            if ($prompt !== '') {
+                $subtasks[] = ['type' => $type, 'prompt' => $prompt];
+            }
         }
 
         return $subtasks;
