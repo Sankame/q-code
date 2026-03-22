@@ -22,6 +22,7 @@ class ReviewAgent
 
         $prompt = <<<PROMPT
 You are a strict code reviewer. Evaluate whether the result below fully satisfies the given task.
+Be critical. If anything is missing, incomplete, or incorrect, output REVIEW_FAIL.
 
 Task:
 {$task}
@@ -29,26 +30,27 @@ Task:
 Result:
 {$result}
 
-Output ONLY one of the following (no other text):
-- REVIEW_PASS
-- REVIEW_FAIL:brief reason why it is incomplete or incorrect
+Your response must be EXACTLY one of the following two lines — no other text, no explanation:
+REVIEW_PASS
+REVIEW_FAIL:brief reason
 PROMPT;
 
         $response = $this->client->chat($prompt);
 
-        if (str_contains($response, 'REVIEW_PASS')) {
+        // Match REVIEW_PASS only as a standalone word on its own line
+        if (preg_match('/^\s*REVIEW_PASS\s*$/m', $response)) {
             $this->output->info("Review: PASS");
             return ['pass' => true, 'reason' => ''];
         }
 
-        if (preg_match('/REVIEW_FAIL:(.+)/s', $response, $matches)) {
+        if (preg_match('/^\s*REVIEW_FAIL\s*:\s*(.+)/m', $response, $matches)) {
             $reason = trim($matches[1]);
             $this->output->info("Review: FAIL — {$reason}");
             return ['pass' => false, 'reason' => $reason];
         }
 
-        // Unparseable response — default to pass to avoid infinite loops
-        $this->output->info("Review: Could not parse response, defaulting to PASS");
-        return ['pass' => true, 'reason' => ''];
+        // Unparseable — default to fail so the task gets retried rather than silently accepted
+        $this->output->info("Review: Could not parse response, defaulting to FAIL");
+        return ['pass' => false, 'reason' => "Reviewer response was unparseable: {$response}"];
     }
 }

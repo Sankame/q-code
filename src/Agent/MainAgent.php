@@ -91,11 +91,20 @@ You are an AI orchestrator. Break the following task into subtasks.
 {$contextSection}Rules:
 - Use "explore" type for investigation/reading tasks (read files, search code, gather info).
 - Use "build" type for implementation tasks (write code, edit files, run commands).
-- Output each subtask in this exact format (no extra text between markers):
-  SUBTASK_TYPE:explore
-  SUBTASK_PROMPT:your prompt here
 - Output at most 5 subtasks.
-- If the task is simple enough to do in one step, output just one subtask of type "build".
+- If the task is simple enough, output just one subtask of type "build".
+
+You MUST output subtasks using EXACTLY this format — no other text, no markdown, no explanation:
+SUBTASK_TYPE:explore
+SUBTASK_PROMPT:your prompt text here
+SUBTASK_TYPE:build
+SUBTASK_PROMPT:your prompt text here
+
+Example output for "Refactor the auth module":
+SUBTASK_TYPE:explore
+SUBTASK_PROMPT:Read all files in the auth directory and summarize their structure and responsibilities
+SUBTASK_TYPE:build
+SUBTASK_PROMPT:Refactor the auth module based on the findings to improve clarity and separation of concerns
 
 Task:
 {$userInput}
